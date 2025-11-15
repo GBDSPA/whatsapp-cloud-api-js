@@ -471,6 +471,611 @@ console.log("Métricas:", metrics);
 
 ---
 
+## Envío Avanzado de Templates
+
+### Templates con Todos los Tipos de Headers
+
+```typescript
+import { buildTemplateSendPayload } from "@kapso/whatsapp-cloud-api";
+
+class TemplateService {
+  /**
+   * Template con header de imagen
+   */
+  async sendImageHeaderTemplate(to: string, customerName: string, promoCode: string) {
+    const template = buildTemplateSendPayload({
+      name: "summer_promo",
+      language: "es",
+      header: {
+        type: "image",
+        image: {
+          link: "https://example.com/summer-sale-banner.jpg",
+        },
+      },
+      body: [
+        { type: "text", text: customerName, parameterName: "customerName" },
+        { type: "text", text: promoCode, parameterName: "promoCode" },
+        { type: "text", text: "50%", parameterName: "discount" },
+      ],
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Template con header de video
+   */
+  async sendVideoHeaderTemplate(to: string, productName: string) {
+    const template = buildTemplateSendPayload({
+      name: "product_demo",
+      language: "es",
+      header: {
+        type: "video",
+        video: {
+          link: "https://example.com/product-demo.mp4",
+        },
+      },
+      body: [
+        { type: "text", text: productName, parameterName: "productName" },
+      ],
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Template con header de documento
+   */
+  async sendDocumentHeaderTemplate(to: string, invoiceNumber: string, amount: string) {
+    const template = buildTemplateSendPayload({
+      name: "invoice_ready",
+      language: "es",
+      header: {
+        type: "document",
+        document: {
+          link: `https://example.com/invoices/${invoiceNumber}.pdf`,
+          filename: `Factura_${invoiceNumber}.pdf`,
+        },
+      },
+      body: [
+        { type: "text", text: invoiceNumber, parameterName: "invoiceNumber" },
+        { type: "text", text: amount, parameterName: "amount" },
+      ],
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Template con header de ubicación
+   */
+  async sendLocationHeaderTemplate(to: string, appointmentDate: string) {
+    const template = buildTemplateSendPayload({
+      name: "appointment_location",
+      language: "es",
+      header: {
+        type: "location",
+        location: {
+          latitude: -33.4489,
+          longitude: -70.6693,
+          name: "Clínica Salud+",
+          address: "Av. Providencia 1234, Santiago, Chile",
+        },
+      },
+      body: [
+        { type: "text", text: appointmentDate, parameterName: "appointmentDate" },
+      ],
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+}
+```
+
+### Templates con Botones Interactivos
+
+```typescript
+class InteractiveTemplateService {
+  /**
+   * Template con botón URL dinámico
+   */
+  async sendOrderTrackingTemplate(to: string, orderId: string, customerName: string) {
+    const template = buildTemplateSendPayload({
+      name: "order_tracking",
+      language: "es",
+      body: [
+        { type: "text", text: customerName, parameterName: "customerName" },
+        { type: "text", text: orderId, parameterName: "orderId" },
+      ],
+      buttons: [
+        {
+          type: "button",
+          subType: "url",
+          index: 0,
+          parameters: [
+            {
+              type: "text",
+              text: orderId, // Se agrega a la URL base del template
+            },
+          ],
+        },
+      ],
+    });
+
+    await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Template con botones Quick Reply
+   */
+  async sendAppointmentConfirmation(
+    to: string,
+    customerName: string,
+    appointmentDate: string,
+    appointmentId: string
+  ) {
+    const template = buildTemplateSendPayload({
+      name: "appointment_confirmation",
+      language: "es",
+      body: [
+        { type: "text", text: customerName, parameterName: "customerName" },
+        { type: "text", text: appointmentDate, parameterName: "appointmentDate" },
+      ],
+      buttons: [
+        {
+          type: "button",
+          subType: "quick_reply",
+          index: 0,
+          parameters: [
+            {
+              type: "payload",
+              payload: `CONFIRM_${appointmentId}`,
+            },
+          ],
+        },
+        {
+          type: "button",
+          subType: "quick_reply",
+          index: 1,
+          parameters: [
+            {
+              type: "payload",
+              payload: `CANCEL_${appointmentId}`,
+            },
+          ],
+        },
+      ],
+    });
+
+    await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Template con código copiable
+   */
+  async sendPromotionWithCoupon(
+    to: string,
+    customerName: string,
+    discount: string,
+    couponCode: string
+  ) {
+    const template = buildTemplateSendPayload({
+      name: "promotion_coupon",
+      language: "es",
+      header: {
+        type: "image",
+        image: {
+          link: "https://example.com/promo-banner.jpg",
+        },
+      },
+      body: [
+        { type: "text", text: customerName, parameterName: "customerName" },
+        { type: "text", text: discount, parameterName: "discount" },
+      ],
+      buttons: [
+        {
+          type: "button",
+          subType: "copy_code",
+          index: 0,
+          parameters: [
+            {
+              type: "coupon_code",
+              couponCode: couponCode,
+            },
+          ],
+        },
+      ],
+    });
+
+    await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Template completo: Header + Body + URL Button + Quick Reply
+   */
+  async sendCompleteOrderNotification(
+    to: string,
+    data: {
+      customerName: string;
+      orderId: string;
+      total: string;
+      deliveryDate: string;
+    }
+  ) {
+    const template = buildTemplateSendPayload({
+      name: "order_complete_notification",
+      language: "es",
+
+      // Header con imagen
+      header: {
+        type: "image",
+        image: {
+          link: "https://example.com/order-success.jpg",
+        },
+      },
+
+      // Body con múltiples parámetros
+      body: [
+        { type: "text", text: data.customerName, parameterName: "customerName" },
+        { type: "text", text: data.orderId, parameterName: "orderId" },
+        { type: "text", text: data.total, parameterName: "total" },
+        { type: "text", text: data.deliveryDate, parameterName: "deliveryDate" },
+      ],
+
+      // Botones: URL para tracking + Quick Reply para ayuda
+      buttons: [
+        {
+          type: "button",
+          subType: "url",
+          index: 0,
+          parameters: [
+            { type: "text", text: data.orderId },
+          ],
+        },
+        {
+          type: "button",
+          subType: "quick_reply",
+          index: 1,
+          parameters: [
+            { type: "payload", payload: `HELP_${data.orderId}` },
+          ],
+        },
+      ],
+    });
+
+    await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+}
+```
+
+### Sistema de Templates con Categorías
+
+```typescript
+class TemplateManager {
+  /**
+   * Templates de MARKETING
+   */
+  async sendMarketingTemplate(
+    to: string,
+    type: "flash_sale" | "new_product" | "seasonal"
+  ) {
+    const templates = {
+      flash_sale: {
+        name: "flash_sale_alert",
+        params: {
+          duration: "24 horas",
+          discount: "70%",
+          code: "FLASH70",
+        },
+      },
+      new_product: {
+        name: "new_product_launch",
+        params: {
+          productName: "iPhone 15 Pro",
+          price: "$999",
+        },
+      },
+      seasonal: {
+        name: "seasonal_promotion",
+        params: {
+          season: "Verano",
+          discount: "50%",
+          code: "SUMMER50",
+        },
+      },
+    };
+
+    const selected = templates[type];
+
+    const template = buildTemplateSendPayload({
+      name: selected.name,
+      language: "es",
+      body: Object.entries(selected.params).map(([key, value]) => ({
+        type: "text",
+        text: value,
+        parameterName: key,
+      })),
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Templates de UTILITY
+   */
+  async sendUtilityTemplate(
+    to: string,
+    type: "order_update" | "shipping" | "delivery"
+  ) {
+    const templates = {
+      order_update: {
+        name: "order_status_update",
+        params: {
+          orderId: "ORD-123",
+          status: "En preparación",
+        },
+      },
+      shipping: {
+        name: "order_shipped",
+        params: {
+          orderId: "ORD-123",
+          carrier: "FedEx",
+          trackingNumber: "1234567890",
+        },
+      },
+      delivery: {
+        name: "order_delivered",
+        params: {
+          orderId: "ORD-123",
+          deliveryDate: "Hoy",
+        },
+      },
+    };
+
+    const selected = templates[type];
+
+    const template = buildTemplateSendPayload({
+      name: selected.name,
+      language: "es",
+      body: Object.entries(selected.params).map(([key, value]) => ({
+        type: "text",
+        text: value,
+        parameterName: key,
+      })),
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+
+  /**
+   * Templates de AUTHENTICATION
+   */
+  async sendAuthenticationTemplate(to: string, otp: string) {
+    const template = buildTemplateSendPayload({
+      name: "otp_verification",
+      language: "es",
+      body: [
+        {
+          type: "text",
+          text: otp,
+          parameterName: "otpCode",
+        },
+      ],
+      buttons: [
+        {
+          type: "button",
+          subType: "copy_code",
+          index: 0,
+          parameters: [
+            {
+              type: "coupon_code",
+              couponCode: otp,
+            },
+          ],
+        },
+      ],
+    });
+
+    return await client.messages.sendTemplate({
+      phoneNumberId: PHONE_NUMBER_ID,
+      to,
+      template,
+    });
+  }
+}
+```
+
+### Envío Masivo de Templates
+
+```typescript
+class BulkTemplateService {
+  /**
+   * Envío masivo con rate limiting
+   */
+  async sendBulkTemplates(
+    recipients: Array<{
+      phone: string;
+      params: Record<string, string>;
+    }>,
+    templateName: string
+  ) {
+    const results = {
+      sent: 0,
+      failed: 0,
+      errors: [] as any[],
+    };
+
+    // Rate limiting: máximo 20 por segundo
+    const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    for (let i = 0; i < recipients.length; i++) {
+      const recipient = recipients[i];
+
+      try {
+        const template = buildTemplateSendPayload({
+          name: templateName,
+          language: "es",
+          body: Object.entries(recipient.params).map(([key, value]) => ({
+            type: "text",
+            text: value,
+            parameterName: key,
+          })),
+        });
+
+        await client.messages.sendTemplate({
+          phoneNumberId: PHONE_NUMBER_ID,
+          to: recipient.phone,
+          template,
+        });
+
+        results.sent++;
+
+        // Esperar 50ms entre mensajes (20 por segundo)
+        await delay(50);
+      } catch (error) {
+        results.failed++;
+        results.errors.push({
+          phone: recipient.phone,
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
+
+      // Log de progreso cada 10 mensajes
+      if ((i + 1) % 10 === 0) {
+        console.log(`Progreso: ${i + 1}/${recipients.length}`);
+      }
+    }
+
+    return results;
+  }
+
+  /**
+   * Campaña de templates segmentada
+   */
+  async sendSegmentedCampaign() {
+    // Obtener contactos segmentados
+    const contacts = await client.contacts.list({
+      phoneNumberId: PHONE_NUMBER_ID,
+      limit: 1000,
+    });
+
+    // Segmentar por tags
+    const vipContacts = contacts.data.filter((c) =>
+      c.metadata?.tags?.includes("vip")
+    );
+
+    const regularContacts = contacts.data.filter(
+      (c) => !c.metadata?.tags?.includes("vip")
+    );
+
+    // Enviar template diferente a cada segmento
+    console.log("Enviando a VIPs...");
+    const vipResults = await this.sendBulkTemplates(
+      vipContacts.map((c) => ({
+        phone: c.waId,
+        params: {
+          customerName: c.displayName || "Cliente VIP",
+          discount: "30%",
+          code: "VIP30",
+        },
+      })),
+      "vip_exclusive_offer"
+    );
+
+    console.log("Enviando a clientes regulares...");
+    const regularResults = await this.sendBulkTemplates(
+      regularContacts.map((c) => ({
+        phone: c.waId,
+        params: {
+          customerName: c.displayName || "Cliente",
+          discount: "15%",
+          code: "SAVE15",
+        },
+      })),
+      "regular_promotion"
+    );
+
+    return {
+      vip: vipResults,
+      regular: regularResults,
+      total: {
+        sent: vipResults.sent + regularResults.sent,
+        failed: vipResults.failed + regularResults.failed,
+      },
+    };
+  }
+}
+
+// Uso
+const templateService = new TemplateService();
+const interactiveService = new InteractiveTemplateService();
+const templateManager = new TemplateManager();
+const bulkService = new BulkTemplateService();
+
+// Enviar template con header de imagen
+await templateService.sendImageHeaderTemplate(
+  "+15551234567",
+  "Juan Pérez",
+  "SUMMER50"
+);
+
+// Enviar template con botón de tracking
+await interactiveService.sendOrderTrackingTemplate(
+  "+15551234567",
+  "ORD-123456",
+  "María González"
+);
+
+// Enviar template de marketing
+await templateManager.sendMarketingTemplate("+15551234567", "flash_sale");
+
+// Campaña masiva segmentada
+const campaignResults = await bulkService.sendSegmentedCampaign();
+console.log("Resultados de campaña:", campaignResults);
+```
+
+---
+
 ## Notificaciones Automáticas
 
 ### Sistema de Recordatorios

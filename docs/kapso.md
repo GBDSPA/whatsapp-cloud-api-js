@@ -551,10 +551,12 @@ await client.media.delete({
 
 ### 6. Templates (Plantillas)
 
+#### Creación de Templates
+
 ```typescript
 import { buildTemplateDefinition } from "@kapso/whatsapp-cloud-api";
 
-// Crear template
+// Template con parámetros nombrados (RECOMENDADO)
 const templateDef = buildTemplateDefinition({
   name: "order_confirmation",
   language: "es",
@@ -605,6 +607,345 @@ await client.templates.delete({
   businessAccountId: process.env.WABA_ID!,
   name: "order_confirmation",
 });
+```
+
+#### Envío de Templates
+
+WhatsApp soporta dos formatos de parámetros:
+
+##### 1. Parámetros Posicionales (Array)
+
+Para templates con placeholders `{{1}}`, `{{2}}`, etc:
+
+```typescript
+import { buildTemplateSendPayload } from "@kapso/whatsapp-cloud-api";
+
+const template = buildTemplateSendPayload({
+  name: "welcome_message",
+  language: "es",
+  body: [
+    { type: "text", text: "Juan Pérez" },     // {{1}}
+    { type: "text", text: "Premium" },        // {{2}}
+  ],
+});
+
+await client.messages.sendTemplate({
+  phoneNumberId: process.env.PHONE_NUMBER_ID!,
+  to: "+15551234567",
+  template,
+});
+```
+
+##### 2. Parámetros Nombrados (Objeto) - RECOMENDADO
+
+Para templates con placeholders `{{customer_name}}`, `{{order_id}}`, etc:
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "order_confirmation",
+  language: "es",
+  body: [
+    { type: "text", text: "Juan Pérez", parameterName: "customerName" },
+    { type: "text", text: "ORD-12345", parameterName: "orderId" },
+    { type: "text", text: "2025-11-25", parameterName: "shipDate" },
+  ],
+});
+
+await client.messages.sendTemplate({
+  phoneNumberId: process.env.PHONE_NUMBER_ID!,
+  to: "+15551234567",
+  template,
+});
+```
+
+#### Templates con Headers
+
+WhatsApp soporta diferentes tipos de headers. **IMPORTANTE**: Los headers solo aceptan UN parámetro.
+
+##### Header de Texto
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "greeting",
+  language: "es",
+  header: {
+    type: "text",
+    text: "Juan Pérez",  // Solo 1 parámetro
+  },
+  body: [
+    { type: "text", text: "Bienvenido" },
+  ],
+});
+```
+
+##### Header de Imagen
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "promo_image",
+  language: "es",
+  header: {
+    type: "image",
+    image: {
+      link: "https://example.com/promo.jpg",
+    },
+  },
+  body: [
+    { type: "text", text: "50% descuento" },
+  ],
+});
+```
+
+##### Header de Video
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "product_video",
+  language: "es",
+  header: {
+    type: "video",
+    video: {
+      link: "https://example.com/product.mp4",
+    },
+  },
+  body: [
+    { type: "text", text: "Nuevo producto" },
+  ],
+});
+```
+
+##### Header de Documento
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "invoice",
+  language: "es",
+  header: {
+    type: "document",
+    document: {
+      link: "https://example.com/invoice.pdf",
+      filename: "factura_2025.pdf",
+    },
+  },
+  body: [
+    { type: "text", text: "Tu factura está lista" },
+  ],
+});
+```
+
+##### Header de Ubicación
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "store_location",
+  language: "es",
+  header: {
+    type: "location",
+    location: {
+      latitude: -33.4489,
+      longitude: -70.6693,
+      name: "Nuestra Tienda",
+      address: "Av. Principal 123, Santiago",
+    },
+  },
+  body: [
+    { type: "text", text: "Te esperamos" },
+  ],
+});
+```
+
+#### Templates con Botones Interactivos
+
+##### Botones de URL Dinámicos
+
+Los parámetros se agregan al final de la URL del template:
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "order_tracking",
+  language: "es",
+  body: [
+    { type: "text", text: "Tu pedido está en camino" },
+  ],
+  buttons: [
+    {
+      type: "button",
+      subType: "url",
+      index: 0,  // Primer botón en el template
+      parameters: [
+        {
+          type: "text",
+          text: "ORD-123456",  // Se agrega a la URL
+        },
+      ],
+    },
+  ],
+});
+
+// Si la URL del template es: https://track.example.com/
+// El usuario verá: https://track.example.com/ORD-123456
+```
+
+##### Botones Quick Reply con Payload
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "appointment_confirm",
+  language: "es",
+  body: [
+    { type: "text", text: "¿Confirmas tu cita?" },
+  ],
+  buttons: [
+    {
+      type: "button",
+      subType: "quick_reply",
+      index: 0,
+      parameters: [
+        {
+          type: "payload",
+          payload: "CONFIRM_YES",  // Payload personalizado
+        },
+      ],
+    },
+    {
+      type: "button",
+      subType: "quick_reply",
+      index: 1,
+      parameters: [
+        {
+          type: "payload",
+          payload: "CONFIRM_NO",
+        },
+      ],
+    },
+  ],
+});
+```
+
+##### Botones Copy Code
+
+Para códigos promocionales copiables:
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "promotion",
+  language: "es",
+  body: [
+    { type: "text", text: "50% de descuento" },
+  ],
+  buttons: [
+    {
+      type: "button",
+      subType: "copy_code",
+      index: 0,
+      parameters: [
+        {
+          type: "coupon_code",
+          couponCode: "SAVE50",  // Código copiable
+        },
+      ],
+    },
+  ],
+});
+```
+
+#### Template Completo Multi-Feature
+
+Ejemplo combinando header de imagen, body con parámetros nombrados, y botones:
+
+```typescript
+const template = buildTemplateSendPayload({
+  name: "order_confirmation_complete",
+  language: "es",
+
+  // Header de imagen
+  header: {
+    type: "image",
+    image: {
+      link: "https://example.com/package-icon.jpg",
+    },
+  },
+
+  // Body con parámetros nombrados
+  body: [
+    { type: "text", text: "Juan Pérez", parameterName: "customerName" },
+    { type: "text", text: "ORD-123456", parameterName: "orderId" },
+    { type: "text", text: "2025-11-25", parameterName: "deliveryDate" },
+  ],
+
+  // Botones: URL para tracking + Quick Reply para ayuda
+  buttons: [
+    {
+      type: "button",
+      subType: "url",
+      index: 0,
+      parameters: [
+        { type: "text", text: "ORD-123456" },
+      ],
+    },
+    {
+      type: "button",
+      subType: "quick_reply",
+      index: 1,
+      parameters: [
+        { type: "payload", payload: "NEED_HELP_ORDER_123456" },
+      ],
+    },
+  ],
+});
+
+await client.messages.sendTemplate({
+  phoneNumberId: process.env.PHONE_NUMBER_ID!,
+  to: "+15551234567",
+  template,
+});
+```
+
+#### Uso en Flows
+
+En Flows de Kapso, usa variables de Flow en los parámetros:
+
+```typescript
+// En el Flow, definir acción:
+{
+  "action": "send_template",
+  "template_params": {
+    "name": "order_confirmation",
+    "language": "es",
+    "body_params": [
+      "{{customer_name}}",      // Variable del Flow
+      "{{order_id}}",
+      "{{delivery_date}}"
+    ],
+    "header_type": "image",
+    "header_params": "{{order_image_url}}",
+    "button_url_params": {
+      "0": "{{order_id}}"
+    }
+  }
+}
+```
+
+#### Mejores Prácticas para Templates
+
+1. **Usa parámetros nombrados**: Más legibles y mantenibles
+2. **Headers simples**: Solo 1 parámetro por header
+3. **URLs cortas**: Para botones URL, usa URLs base cortas
+4. **Valida antes**: Asegúrate de que el template esté APPROVED
+5. **Maneja errores**: Templates pueden ser rechazados por Meta
+6. **Test en sandbox**: Prueba templates antes de producción
+
+#### Categorías de Templates
+
+```typescript
+// MARKETING - Promociones, ofertas
+category: "MARKETING"
+
+// UTILITY - Confirmaciones, recordatorios, actualizaciones
+category: "UTILITY"
+
+// AUTHENTICATION - Códigos OTP, verificación
+category: "AUTHENTICATION"
 ```
 
 ### 7. Phone Numbers (Números de Teléfono)
